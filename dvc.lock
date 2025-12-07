@@ -28,34 +28,33 @@ stages:
       size: 865601
     - path: scripts/fit.py
       hash: md5
-      md5: 71e88c169353affedd9f72c4a44ca1da
-      size: 2388
+      md5: 537de7d484cb26a9d1d9753c71a3b4ce
+      size: 2814
     params:
       params.yaml:
-        auto_class_weights: Balanced
         index_col: customer_id
+        logreg:
+          C: 1.0
+          penalty: l2
+          max_iter: 1000
         one_hot_drop: if_binary
         target_col: target
     outs:
     - path: models/fitted_model.pkl
       hash: md5
-      md5: 9d347b1cabc907bb94b79242bce97fe7
-      size: 1105485
-      cloud:
-        my_storage:
-          etag: 9d347b1cabc907bb94b79242bce97fe7
-          version_id: 0006455A9F329744
+      md5: 4a3cf3d06deeb1ddcc30cada76b67dd4
+      size: 9505
   evaluate_model:
     cmd: python scripts/evaluate.py
     deps:
     - path: models/fitted_model.pkl
       hash: md5
-      md5: 9d347b1cabc907bb94b79242bce97fe7
-      size: 1105485
+      md5: 4a3cf3d06deeb1ddcc30cada76b67dd4
+      size: 9505
     - path: scripts/evaluate.py
       hash: md5
-      md5: 176169a1d57f1ac59597ee26760e8570
-      size: 1621
+      md5: d1bebbc150da2f4fa6ca9ebfaea2b91a
+      size: 1885
     params:
       params.yaml:
         index_col: customer_id
@@ -68,9 +67,5 @@ stages:
     outs:
     - path: cv_results/cv_res.json
       hash: md5
-      md5: e3e05694b94eb3c5c8a2d425e7d1f8cd
-      size: 96
-      cloud:
-        my_storage:
-          etag: e3e05694b94eb3c5c8a2d425e7d1f8cd
-          version_id: 0006455A9F30DCB9
+      md5: 0244de905026d5e2bb8d1a1ba7483fc0
+      size: 99

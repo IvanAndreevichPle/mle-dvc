@@ -19,9 +19,16 @@ def evaluate_model():
     with open('models/fitted_model.pkl', 'rb') as fd:
         pipeline = joblib.load(fd)
 
-    # 3. Загружаем данные ТОЧНО так же, как для обучения
-    #    Никакого index_col и НИЧЕГО не дропаем (в т.ч. customer_id)
+    # 3. Загружаем данные аналогично обучению
     data = pd.read_csv('data/initial_data.csv')
+
+    # Обработка пропусков так же, как в fit_model
+    cat_features = data.select_dtypes(include='object')
+    num_features = data.select_dtypes(['float'])
+    for col in num_features.columns:
+        data[col] = data[col].fillna(data[col].median())
+    for col in cat_features.columns:
+        data[col] = data[col].fillna(data[col].mode().iloc[0])
 
     # Матрица признаков и таргет
     X = data.drop(columns=[target_col])

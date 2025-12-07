@@ -3,9 +3,8 @@
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
-from category_encoders import CatBoostEncoder
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from catboost import CatBoostClassifier
+from sklearn.linear_model import LogisticRegression
 import yaml
 import os
 import joblib
@@ -23,27 +22,43 @@ def fit_model():
     
     # Определение признаков
     cat_features = data.select_dtypes(include='object')
-    potential_binary_features = cat_features.nunique() == 2
-    
-    binary_cat_features = cat_features[potential_binary_features[potential_binary_features].index]
-    other_cat_features = cat_features[potential_binary_features[~potential_binary_features].index]
     num_features = data.select_dtypes(['float'])
-    
-    # Создание preprocessor
+
+    # Простая обработка пропусков:
+    # - числовые признаки: заполняем медианой
+    # - категориальные: заполняем модой
+    for col in num_features.columns:
+        data[col] = data[col].fillna(data[col].median())
+    for col in cat_features.columns:
+        data[col] = data[col].fillna(data[col].mode().iloc[0])
+
+    # Создание preprocessor: ко всем категориальным признакам OneHotEncoder
     preprocessor = ColumnTransformer(
         [
-            ('binary', OneHotEncoder(drop=params['one_hot_drop']), binary_cat_features.columns.tolist()),
-            ('cat', CatBoostEncoder(), other_cat_features.columns.tolist()),
-            ('num', StandardScaler(), num_features.columns.tolist())
+            (
+                'cat',
+                OneHotEncoder(
+                    drop=params['one_hot_drop'],
+                    handle_unknown='ignore'
+                ),
+                cat_features.columns.tolist()
+            ),
+            (
+                'num',
+                StandardScaler(),
+                num_features.columns.tolist()
+            ),
         ],
         remainder='drop',
-        verbose_feature_names_out=False
+        verbose_feature_names_out=False,
     )
-    
-    # Создание модели
-    model = CatBoostClassifier(
-        auto_class_weights=params['auto_class_weights'],
-        verbose=False
+
+    # Создание модели LogisticRegression
+    logreg_params = params.get('logreg', {})
+    model = LogisticRegression(
+        C=logreg_params.get('C', 1.0),
+        penalty=logreg_params.get('penalty', 'l2'),
+        max_iter=logreg_params.get('max_iter', 1000),
     )
     
     # Создание и обучение pipeline
